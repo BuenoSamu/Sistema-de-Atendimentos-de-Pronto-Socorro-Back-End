@@ -77,27 +77,6 @@ export async function atualizarPaciente(req, res, next) {
       });
     }
 
-    const camposPermitidos = [
-      "nome_completo",
-      "cpf",
-      "rg",
-      "data_nascimento",
-      "nome_pai",
-      "nome_mae",
-      "logradouro",
-      "numero",
-      "bairro",
-      "cidade",
-      "estado",
-      "cep"
-    ];
-
-    if (!Object.keys(req.body).some(campo => camposPermitidos.includes(campo))) {
-      return res.status(400).json({
-        mensagem: "Nenhum dado foi informado para atualização."
-      });
-    }
-
     const paciente = await pacientesRepository.buscarPorId(id);
 
     if (!paciente) {

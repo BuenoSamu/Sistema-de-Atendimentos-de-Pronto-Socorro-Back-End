@@ -40,7 +40,8 @@ export async function cadastrarConsulta(req, res, next) {
   try {
     const {
       id_atendimento,
-      observacoes
+      observacoes,
+      medicamentos
     } = req.body;
 
     if (!id_atendimento) {
@@ -57,25 +58,10 @@ export async function cadastrarConsulta(req, res, next) {
       });
     }
 
-    const existe = await consultasRepository.atendimentoExiste(idAtendimento);
-
-    if (!existe) {
-      return res.status(404).json({
-        mensagem: "Atendimento não encontrado."
-      });
-    }
-
-    const consultaExistente = await consultasRepository.consultaExiste(idAtendimento);
-
-    if (consultaExistente) {
-      return res.status(409).json({
-        mensagem: "Este atendimento já possui uma consulta cadastrada."
-      });
-    }
-
     const idConsulta = await consultasRepository.criar(
       idAtendimento,
-      observacoes ?? null
+      observacoes ?? null,
+      medicamentos ?? null
     );
 
     return res.status(201).json({
@@ -98,26 +84,15 @@ export async function atualizarConsulta(req, res, next) {
       });
     }
 
-    if (!Object.prototype.hasOwnProperty.call(req.body, "observacoes")) {
+    const { observacoes, medicamentos } = req.body;
+
+    if (observacoes === undefined && medicamentos === undefined) {
       return res.status(400).json({
         mensagem: "Nenhum dado válido foi informado para atualização."
       });
     }
 
-    const { observacoes } = req.body;
-
-    const consulta = await consultasRepository.buscarPorId(id);
-
-    if (!consulta) {
-      return res.status(404).json({
-        mensagem: "Consulta não encontrada."
-      });
-    }
-
-    await consultasRepository.atualizar(
-      id,
-      observacoes ?? null
-    );
+    await consultasRepository.atualizar(id, { observacoes, medicamentos });
 
     return res.status(200).json({
       mensagem: "Consulta atualizada com sucesso."

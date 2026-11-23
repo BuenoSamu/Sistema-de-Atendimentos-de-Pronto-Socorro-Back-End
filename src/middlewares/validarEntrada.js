@@ -1,7 +1,7 @@
 import { HttpError } from '../utils/HttpError.js';
 import { STATUS_ATENDIMENTO, CLASSIFICACOES_MANCHESTER } from '../config/dominio.js';
 
-const campos = {
+const regrasPorRecurso = {
   pacientes: {
     nome_completo: 200, cpf: 11, rg: 20, data_nascimento: 'data',
     nome_pai: 200, nome_mae: 200, logradouro: 150, numero: 10,
@@ -14,15 +14,15 @@ const campos = {
     batimentos_cardiacos: 'smallint', queixas: 'texto',
     classificacao_manchester: CLASSIFICACOES_MANCHESTER,
   },
-  consultas: { id_atendimento: 'id', observacoes: 'texto' },
+  consultas: { id_atendimento: 'id', observacoes: 'texto', medicamentos: 255 },
 };
 
-const obrigatoriosNaoNulos = new Set([
+const camposQueNaoAceitamNulo = new Set([
   'nome_completo', 'data_nascimento', 'classificacao_manchester',
   'status',
 ]);
 
-export function idValido(valor) {
+function idValido(valor) {
   const tipoValido = typeof valor === 'number'
     || (typeof valor === 'string' && /^\d+$/.test(valor));
   return tipoValido && Number.isSafeInteger(Number(valor))
@@ -36,11 +36,11 @@ function dataValida(valor) {
 }
 
 function campoValido(campo, valor, regra) {
-  if (valor === null && !obrigatoriosNaoNulos.has(campo) && !campo.startsWith('id_')) {
+  if (valor === null && !camposQueNaoAceitamNulo.has(campo) && !campo.startsWith('id_')) {
     return true;
   }
   if (typeof regra === 'number') {
-    const exigeConteudo = ['nome_completo'].includes(campo);
+    const exigeConteudo = campo === 'nome_completo';
     return typeof valor === 'string' && valor.length <= regra
       && (!exigeConteudo || Boolean(valor.trim()));
   }
@@ -60,7 +60,7 @@ function campoValido(campo, valor, regra) {
 
 export function validarEntrada(req, res, next) {
   try {
-    const modulo = req.baseUrl.split('/').at(-1);
+    const recurso = req.baseUrl.toLowerCase().split('/').at(-1);
     for (const [nome, valor] of Object.entries(req.query)) {
       if (typeof valor !== 'string') throw new HttpError(400, 'Filtro inválido: ' + nome);
       if (nome.startsWith('id_') && !idValido(valor)) throw new HttpError(400, 'ID inválido.');
@@ -68,14 +68,14 @@ export function validarEntrada(req, res, next) {
     for (const valor of Object.values(req.params)) {
       if (!idValido(valor)) throw new HttpError(400, 'ID inválido.');
     }
-    if (['POST', 'PATCH', 'PUT'].includes(req.method)) {
+    if (['POST', 'PATCH'].includes(req.method)) {
       if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
         throw new HttpError(400, 'Informe um objeto JSON.');
       }
-      const regras = campos[modulo] || {};
-      const permitidos = Object.keys(req.body).filter(campo => Object.hasOwn(regras, campo));
-      if (!permitidos.length) throw new HttpError(400, 'Nenhum campo válido foi informado.');
-      for (const campo of permitidos) {
+      const regras = regrasPorRecurso[recurso] || {};
+      const camposEnviados = Object.keys(req.body).filter(campo => Object.hasOwn(regras, campo));
+      if (!camposEnviados.length) throw new HttpError(400, 'Nenhum campo válido foi informado.');
+      for (const campo of camposEnviados) {
         if (!campoValido(campo, req.body[campo], regras[campo])) {
           throw new HttpError(400, 'Campo inválido: ' + campo);
         }

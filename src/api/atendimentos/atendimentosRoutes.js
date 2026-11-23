@@ -1,7 +1,7 @@
 import { validarEntrada } from "../../middlewares/validarEntrada.js";
 import { Router } from "express";
 
-import { listarAtendimentos, buscarAtendimentoPorId, cadastrarAtendimento, atualizarAtendimento } from "./atendimentosController.js";
+import { listarAtendimentos, buscarAtendimentoPorId, cadastrarAtendimento, atualizarStatusAtendimento } from "./atendimentosController.js";
 
 const router = Router();
 /**
@@ -99,7 +99,8 @@ router.post("/", validarEntrada, cadastrarAtendimento);
  * @swagger
  * /api/atendimentos/{id}:
  *   patch:
- *     summary: Atualiza o status de um atendimento
+ *     summary: Finaliza ou cancela um atendimento
+ *     description: A finalização exige triagem e consulta. Repetir o status atual não altera o registro.
  *     tags: [Atendimentos]
  *     parameters:
  *       - in: path
@@ -124,7 +125,7 @@ router.post("/", validarEntrada, cadastrarAtendimento);
  *                   - CONSULTA_PENDENTE
  *                   - FINALIZADO
  *                   - CANCELADO
- *                 example: CONSULTA_PENDENTE
+ *                 example: FINALIZADO
  *     responses:
  *       200:
  *         description: Atendimento atualizado com sucesso
@@ -132,9 +133,11 @@ router.post("/", validarEntrada, cadastrarAtendimento);
  *         description: ID ou status inválido
  *       404:
  *         description: Atendimento não encontrado
+ *       409:
+ *         description: Transição inválida ou falta de triagem e consulta para finalizar
  *       500:
  *         description: Erro interno do servidor
  */
-router.patch("/:id", validarEntrada, atualizarAtendimento);
+router.patch("/:id", validarEntrada, atualizarStatusAtendimento);
 
 export default router;

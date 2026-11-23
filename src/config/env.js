@@ -1,4 +1,3 @@
-import 'dotenv/config';
 export function validarConfiguracao() {
   for (const nome of ['DB_HOST', 'DB_USER', 'DB_NAME', 'DB_PORT']) {
     if (!process.env[nome]?.trim()) throw new Error('Configuração obrigatória ausente: ' + nome);

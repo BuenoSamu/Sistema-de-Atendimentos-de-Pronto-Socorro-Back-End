@@ -53,7 +53,7 @@ router.get("/:id", validarEntrada, buscarConsultaPorId);
  * @swagger
  * /api/consultas:
  *   post:
- *     summary: Cadastra uma nova consulta
+ *     summary: Cadastra uma nova consulta sem finalizar o atendimento
  *     tags: [Consultas]
  *     requestBody:
  *       required: true
@@ -70,6 +70,11 @@ router.get("/:id", validarEntrada, buscarConsultaPorId);
  *               observacoes:
  *                 type: string
  *                 example: Paciente apresenta melhora após avaliação médica.
+ *               medicamentos:
+ *                 type: string
+ *                 nullable: true
+ *                 maxLength: 255
+ *                 description: Medicamentos registrados em texto livre
  *     responses:
  *       201:
  *         description: Consulta cadastrada com sucesso
@@ -78,7 +83,7 @@ router.get("/:id", validarEntrada, buscarConsultaPorId);
  *       404:
  *         description: Atendimento não encontrado
  *       409:
- *         description: Atendimento já possui uma consulta
+ *         description: Atendimento encerrado, sem triagem ou com consulta cadastrada
  *       500:
  *         description: Erro interno do servidor
  */
@@ -107,6 +112,11 @@ router.post("/", validarEntrada, cadastrarConsulta);
  *               observacoes:
  *                 type: string
  *                 example: Paciente medicado e liberado após observação.
+ *               medicamentos:
+ *                 type: string
+ *                 nullable: true
+ *                 maxLength: 255
+ *                 description: Medicamentos registrados em texto livre
  *     responses:
  *       200:
  *         description: Consulta atualizada com sucesso
@@ -114,6 +124,8 @@ router.post("/", validarEntrada, cadastrarConsulta);
  *         description: Dados inválidos
  *       404:
  *         description: Consulta não encontrada
+ *       409:
+ *         description: Atendimento já encerrado
  *       500:
  *         description: Erro interno do servidor
  */

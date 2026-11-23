@@ -49,15 +49,21 @@ export async function criar(idPaciente) {
   return resultado.insertId;
 }
 
-export async function atualizarStatus(id, status, registrarSaida) {
-  const sql = registrarSaida
-    ? `UPDATE atendimentos
-       SET status = ?, data_hora_saida = CURRENT_TIMESTAMP
-       WHERE id_atendimento = ?`
-    : `UPDATE atendimentos
-       SET status = ?, data_hora_saida = NULL
-       WHERE id_atendimento = ?`;
+export async function encerrar(idAtendimento, statusDeEncerramento) {
+  let sql = `
+    UPDATE atendimentos
+    SET status = ?, data_hora_saida = CURRENT_TIMESTAMP
+    WHERE id_atendimento = ? AND status IN ('TRIAGEM_PENDENTE', 'CONSULTA_PENDENTE')
+  `;
 
-  const [resultado] = await pool.query(sql, [status, id]);
+  // Conferir os registros também permite finalizar dados antigos com um status divergente.
+  if (statusDeEncerramento === "FINALIZADO") {
+    sql += `
+      AND EXISTS (SELECT 1 FROM triagens WHERE triagens.id_atendimento = atendimentos.id_atendimento)
+      AND EXISTS (SELECT 1 FROM consultas WHERE consultas.id_atendimento = atendimentos.id_atendimento)
+    `;
+  }
+
+  const [resultado] = await pool.query(sql, [statusDeEncerramento, idAtendimento]);
   return resultado.affectedRows;
 }

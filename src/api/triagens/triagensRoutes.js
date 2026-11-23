@@ -112,7 +112,7 @@ router.get("/:id", validarEntrada, buscarTriagemPorId);
  *       404:
  *         description: Atendimento não encontrado
  *       409:
- *         description: Atendimento já possui uma triagem
+ *         description: Atendimento encerrado ou com triagem cadastrada
  *       500:
  *         description: Erro interno do servidor
  */
@@ -169,6 +169,8 @@ router.post("/", validarEntrada, cadastrarTriagem);
  *         description: Dados inválidos
  *       404:
  *         description: Triagem não encontrada
+ *       409:
+ *         description: Atendimento já encerrado
  *       500:
  *         description: Erro interno do servidor
  */

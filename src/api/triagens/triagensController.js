@@ -87,24 +87,8 @@ export async function cadastrarTriagem(req, res, next) {
       });
     }
 
-    const existe = await triagensRepository.atendimentoExiste(idAtendimento);
-
-    if (!existe) {
-      return res.status(404).json({
-        mensagem: "Atendimento não encontrado."
-      });
-    }
-
-    const triagemExistente = await triagensRepository.triagemExiste(idAtendimento);
-
-    if (triagemExistente) {
-      return res.status(409).json({
-        mensagem: "Este atendimento já possui uma triagem cadastrada."
-      });
-    }
-
     const idTriagem = await triagensRepository.criar({
-      idAtendimento,
+      id_atendimento: idAtendimento,
       pressao_sistolica: pressao_sistolica ?? null,
       pressao_diastolica: pressao_diastolica ?? null,
       temperatura: temperatura ?? null,
@@ -156,14 +140,6 @@ export async function atualizarTriagem(req, res, next) {
           mensagem: "Classificação Manchester inválida."
         });
       }
-    }
-
-    const triagem = await triagensRepository.buscarPorId(id);
-
-    if (!triagem) {
-      return res.status(404).json({
-        mensagem: "Triagem não encontrada."
-      });
     }
 
     const dados = {};

@@ -1,4 +1,4 @@
-import { STATUS_ATENDIMENTO } from "../../config/dominio.js";
+import { STATUS_ATENDIMENTO, STATUS_ENCERRADOS } from "../../config/dominio.js";
 import * as atendimentosRepository from "./atendimentosRepository.js";
 
 export async function listarAtendimentos(req, res, next) {
@@ -99,7 +99,7 @@ export async function cadastrarAtendimento(req, res, next) {
   }
 }
 
-export async function atualizarAtendimento(req, res, next) {
+export async function atualizarStatusAtendimento(req, res, next) {
   try {
     const id = Number(req.params.id);
 
@@ -133,8 +133,29 @@ export async function atualizarAtendimento(req, res, next) {
       });
     }
 
-    const registrarSaida = novoStatus === "FINALIZADO" || novoStatus === "CANCELADO";
-    await atendimentosRepository.atualizarStatus(id, novoStatus, registrarSaida);
+    if (atendimento.status === novoStatus) {
+      return res.status(200).json({ mensagem: "O atendimento já está com o status informado." });
+    }
+    if (STATUS_ENCERRADOS.includes(atendimento.status)) {
+      return res.status(409).json({ mensagem: "O atendimento já foi encerrado e não pode mudar de status." });
+    }
+    if (!STATUS_ENCERRADOS.includes(novoStatus)) {
+      return res.status(409).json({ mensagem: "O status pendente é atualizado ao registrar a triagem." });
+    }
+
+    const linhasAtualizadas = await atendimentosRepository.encerrar(id, novoStatus);
+
+    if (linhasAtualizadas === 0) {
+      // Outra requisição pode ter encerrado o atendimento enquanto esta aguardava.
+      const atendimentoAtual = await atendimentosRepository.buscarPorId(id);
+      if (atendimentoAtual?.status === novoStatus) {
+        return res.status(200).json({ mensagem: "O atendimento já está com o status informado." });
+      }
+      if (STATUS_ENCERRADOS.includes(atendimentoAtual?.status)) {
+        return res.status(409).json({ mensagem: "O atendimento já foi encerrado e não pode mudar de status." });
+      }
+      return res.status(409).json({ mensagem: "Registre a triagem e a consulta antes de finalizar o atendimento." });
+    }
 
     return res.status(200).json({
       mensagem: "Atendimento atualizado com sucesso."
